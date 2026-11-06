@@ -62,8 +62,9 @@ $pdo = $db['pdo'];
 
 if ($method === 'POST') {
     try {
+        // Anti-overwrite protection: INSERT prevents replacing a pending drop.
         $stmt = $pdo->prepare(
-            'REPLACE INTO `drops` (`session_id`, `payload`, `created_at`)
+            'INSERT INTO `drops` (`session_id`, `payload`, `created_at`)
              VALUES (:session_id, :payload, :created_at)'
         );
         $stmt->execute([
@@ -74,6 +75,10 @@ if ($method === 'POST') {
 
         sendJson(200, ['status' => 'stored']);
     } catch (PDOException $e) {
+        if ($e->getCode() === '23000' || ($e->errorInfo[1] ?? 0) === 1062) {
+            sendJson(409, ['error' => 'A mail is already pending in this mailbox']);
+        }
+
         sendJson(500, ['error' => 'Failed to store payload']);
     }
 }
