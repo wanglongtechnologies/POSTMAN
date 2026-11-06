@@ -79,16 +79,21 @@ if ($method === 'POST') {
 }
 
 try {
-    $stmt = $pdo->prepare('SELECT `payload` FROM `drops` WHERE `session_id` = :id');
+    // Atomic Burn-on-Read Transaction
+    $pdo->beginTransaction();
+
+    $stmt = $pdo->prepare('SELECT `payload` FROM `drops` WHERE `session_id` = :id FOR UPDATE');
     $stmt->execute([':id' => $sessionId]);
     $row = $stmt->fetch();
 
     if ($row === false) {
+        $pdo->rollBack();
         sendJson(404, ['status' => 'empty']);
     }
 
     $delStmt = $pdo->prepare('DELETE FROM `drops` WHERE `session_id` = :id');
     $delStmt->execute([':id' => $sessionId]);
+    $pdo->commit();
 
     $binaryPayload = (string) $row['payload'];
     header('Content-Type: application/octet-stream');
@@ -96,5 +101,8 @@ try {
     echo $binaryPayload;
     exit;
 } catch (PDOException $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     sendJson(500, ['error' => 'Failed to retrieve payload']);
 }
