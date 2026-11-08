@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Postman</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="qrcode.min.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+
+    <div class="container">
+        <h1 class="brand-title">Postman</h1>
+
+        <main class="main-stage">
+            <!-- RECEIVER VIEW -->
+            <section id="receiverView" class="card">
+                <div class="qr-instruction" id="qrInstruction">Use camera to scan QR</div>
+
+                <div id="qrContainer" class="qr-frame"></div>
+
+                <div class="btn-group" id="receiverActions">
+                    <button type="button" id="checkMsgBtn" class="btn btn-primary">
+                        Check for Mail
+                    </button>
+                </div>
+
+                <div id="decryptedSection" class="btn-group hidden">
+                    <div class="output-box" id="decryptedContent" tabindex="0"></div>
+
+                    <button type="button" id="copyTextBtn" class="btn btn-primary">
+                        Copy to Clipboard
+                    </button>
+
+                    <button type="button" id="newDropBtn" class="btn btn-secondary">
+                        New Mail
+                    </button>
+                </div>
+            </section>
+
+            <!-- SENDER VIEW -->
+            <section id="senderView" class="card hidden">
+                <textarea
+                    id="senderInput"
+                    class="text-input"
+                    maxlength="100000"
+                    placeholder="Paste your document link or text here..."></textarea>
+
+                <div class="btn-group" id="senderActions">
+                    <button type="button" id="sendBtn" class="btn btn-primary">
+                        Send Mail
+                    </button>
+                </div>
+
+                <div id="senderSuccess" class="confirmation-text hidden">
+                    Mail sent.
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            Burn-on-Read Mailbox &bull; End-to-End Encrypted
+        </footer>
+    </div>
+
+</body>
+</html>
