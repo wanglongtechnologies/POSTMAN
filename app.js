@@ -65,12 +65,21 @@
         async init() {
             this.bindStaticEvents();
 
+            if (!window.isSecureContext || !window.crypto || !window.crypto.subtle) {
+                alert('Postman requires a secure HTTPS context (Web Crypto API is unavailable).');
+                return;
+            }
+
             const hash = window.location.hash.substring(1);
             const hashMatch = hash.match(/^([a-f0-9]{32}):([a-f0-9]{130})$/i);
 
             if (hashMatch) {
                 this.mode = 'sender';
                 this.sessionId = hashMatch[1].toLowerCase();
+
+                // Immediately scrub hash from address bar and browser history
+                history.replaceState(null, '', window.location.pathname);
+
                 await this.initSender(hashMatch[2].toLowerCase());
             } else {
                 this.mode = 'receiver';
