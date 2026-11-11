@@ -3,6 +3,9 @@
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const QR_QUIET_ZONE = 4;
+    const HKDF_INFO_PREFIX = 'postman-e2ee-v1:';
+
+    const textEncoder = new TextEncoder();
 
     function bytesToHex(input) {
         const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
@@ -56,6 +59,43 @@
         return svg;
     }
 
+    async function deriveAesKey(privateKey, publicKey, iv, sessionId, usage) {
+        const sharedBits = await window.crypto.subtle.deriveBits(
+            { name: 'ECDH', public: publicKey },
+            privateKey,
+            256
+        );
+
+        const hkdfBaseKey = await window.crypto.subtle.importKey(
+            'raw',
+            sharedBits,
+            'HKDF',
+            false,
+            ['deriveKey']
+        );
+
+        return window.crypto.subtle.deriveKey(
+            {
+                name: 'HKDF',
+                hash: 'SHA-256',
+                salt: iv,
+                info: textEncoder.encode(`${HKDF_INFO_PREFIX}${sessionId}`),
+            },
+            hkdfBaseKey,
+            { name: 'AES-GCM', length: 256 },
+            false,
+            [usage]
+        );
+    }
+
+    function buildAdditionalData(sessionId, senderPubKeyBytes) {
+        const sessionBytes = textEncoder.encode(sessionId);
+        const aad = new Uint8Array(sessionBytes.length + senderPubKeyBytes.length);
+        aad.set(sessionBytes, 0);
+        aad.set(senderPubKeyBytes, sessionBytes.length);
+        return aad;
+    }
+
     const App = {
         mode: 'receiver',
         sessionId: null,
@@ -76,10 +116,7 @@
             if (hashMatch) {
                 this.mode = 'sender';
                 this.sessionId = hashMatch[1].toLowerCase();
-
-                // Immediately scrub hash from address bar and browser history
                 history.replaceState(null, '', window.location.pathname);
-
                 await this.initSender(hashMatch[2].toLowerCase());
             } else {
                 this.mode = 'receiver';
@@ -88,7 +125,10 @@
         },
 
         bindStaticEvents() {
-            // Event bindings added as features are wired up
+            const sendBtn = document.getElementById('sendBtn');
+            if (sendBtn) {
+                sendBtn.addEventListener('click', () => this.encryptAndSend());
+            }
         },
 
         async initReceiver() {
@@ -129,6 +169,78 @@
                 []
             );
             document.getElementById('senderInput').focus();
+        },
+
+        async encryptAndSend() {
+            const textarea = document.getElementById('senderInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const text = textarea.value.trim();
+            if (!text) {
+                textarea.focus();
+                return;
+            }
+
+            const encodedText = textEncoder.encode(text);
+            sendBtn.disabled = true;
+            textarea.disabled = true;
+            sendBtn.textContent = 'Sending...';
+
+            try {
+                const senderKeyPair = await window.crypto.subtle.generateKey(
+                    { name: 'ECDH', namedCurve: 'P-256' },
+                    false,
+                    ['deriveBits']
+                );
+
+                const senderPubKeyRaw = await window.crypto.subtle.exportKey('raw', senderKeyPair.publicKey);
+                const senderPubKeyBytes = new Uint8Array(senderPubKeyRaw);
+
+                const iv = new Uint8Array(12);
+                window.crypto.getRandomValues(iv);
+
+                const sharedKey = await deriveAesKey(
+                    senderKeyPair.privateKey,
+                    this.senderTargetPubKey,
+                    iv,
+                    this.sessionId,
+                    'encrypt'
+                );
+
+                const aad = buildAdditionalData(this.sessionId, senderPubKeyBytes);
+                const ciphertextBuffer = await window.crypto.subtle.encrypt(
+                    { name: 'AES-GCM', iv, additionalData: aad },
+                    sharedKey,
+                    encodedText
+                );
+
+                // Wire envelope: [65B Sender PubKey][12B IV][Ciphertext + 16B GCM Tag]
+                const combinedBuffer = new Uint8Array(65 + 12 + ciphertextBuffer.byteLength);
+                combinedBuffer.set(senderPubKeyBytes, 0);
+                combinedBuffer.set(iv, 65);
+                combinedBuffer.set(new Uint8Array(ciphertextBuffer), 77);
+
+                const response = await fetch('api.php', {
+                    method: 'POST',
+                    headers: {
+                        'X-Session-ID': this.sessionId,
+                        'Content-Type': 'application/octet-stream',
+                    },
+                    body: combinedBuffer,
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => null);
+                    throw new Error(errorData?.error || `Server returned HTTP ${response.status}`);
+                }
+
+                document.getElementById('senderActions').classList.add('hidden');
+                document.getElementById('senderSuccess').classList.remove('hidden');
+            } catch (err) {
+                alert(`Failed to send: ${err.message}`);
+                sendBtn.disabled = false;
+                textarea.disabled = false;
+                sendBtn.textContent = 'Send Mail';
+            }
         },
     };
 
