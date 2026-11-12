@@ -3,6 +3,7 @@
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const QR_QUIET_ZONE = 4;
+    const MAX_PLAINTEXT_BYTES = 250000;
     const MIN_ENVELOPE_BYTES = 93;
     const HKDF_INFO_PREFIX = 'postman-e2ee-v1:';
 
@@ -279,20 +280,35 @@
             document.getElementById('senderView').classList.remove('hidden');
             document.getElementById('receiverView').classList.add('hidden');
 
-            const receiverPubKeyBytes = hexToBytes(receiverPubKeyHex);
-            this.senderTargetPubKey = await window.crypto.subtle.importKey(
-                'raw',
-                receiverPubKeyBytes,
-                { name: 'ECDH', namedCurve: 'P-256' },
-                false,
-                []
-            );
-            document.getElementById('senderInput').focus();
+            const sendBtn = document.getElementById('sendBtn');
+            const textarea = document.getElementById('senderInput');
+
+            try {
+                const receiverPubKeyBytes = hexToBytes(receiverPubKeyHex);
+                this.senderTargetPubKey = await window.crypto.subtle.importKey(
+                    'raw',
+                    receiverPubKeyBytes,
+                    { name: 'ECDH', namedCurve: 'P-256' },
+                    false,
+                    []
+                );
+                textarea.focus();
+            } catch {
+                sendBtn.disabled = true;
+                textarea.disabled = true;
+                alert('Invalid or corrupted pairing QR code. Please scan again.');
+            }
         },
 
         async encryptAndSend() {
             const textarea = document.getElementById('senderInput');
             const sendBtn = document.getElementById('sendBtn');
+
+            if (!this.senderTargetPubKey) {
+                alert('Recipient public key is missing. Please re-scan the QR code.');
+                return;
+            }
+
             const text = textarea.value.trim();
             if (!text) {
                 textarea.focus();
@@ -300,6 +316,11 @@
             }
 
             const encodedText = textEncoder.encode(text);
+            if (encodedText.length > MAX_PLAINTEXT_BYTES) {
+                alert('Text exceeds the 250 KB limit.');
+                return;
+            }
+
             sendBtn.disabled = true;
             textarea.disabled = true;
             sendBtn.textContent = 'Sending...';
@@ -346,11 +367,19 @@
                     body: combinedBuffer,
                 });
 
+                if (response.status === 409) {
+                    throw new Error(
+                        "A mail is already waiting in this mailbox. Ask the recipient to click 'Check for Mail'."
+                    );
+                }
+
                 if (!response.ok) {
                     const errorData = await response.json().catch(() => null);
                     throw new Error(errorData?.error || `Server returned HTTP ${response.status}`);
                 }
 
+                // Scrub plaintext from DOM input after successful encrypted upload
+                textarea.value = '';
                 document.getElementById('senderActions').classList.add('hidden');
                 document.getElementById('senderSuccess').classList.remove('hidden');
             } catch (err) {
