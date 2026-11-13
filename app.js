@@ -102,6 +102,7 @@
     const App = {
         mode: 'receiver',
         sessionId: null,
+        readToken: null,
         receiverKeyPair: null,
         senderTargetPubKey: null,
         copyResetTimer: null,
@@ -162,14 +163,20 @@
         async resetReceiver() {
             document.getElementById('decryptedContent').textContent = '';
             this.receiverKeyPair = null;
+            this.readToken = null;
             this.sessionId = null;
             await this.initReceiver();
         },
 
         async initReceiverKeys() {
-            const sessionBytes = new Uint8Array(16);
-            window.crypto.getRandomValues(sessionBytes);
-            this.sessionId = bytesToHex(sessionBytes);
+            // 1. Generate 16-byte read authorization token (never placed in QR code)
+            const readTokenBytes = new Uint8Array(16);
+            window.crypto.getRandomValues(readTokenBytes);
+            this.readToken = bytesToHex(readTokenBytes);
+
+            // 2. Derive 32-hex sessionId = SHA-256(readTokenBytes)[0..32]
+            const digestBuf = await window.crypto.subtle.digest('SHA-256', readTokenBytes);
+            this.sessionId = bytesToHex(digestBuf).substring(0, 32);
 
             this.receiverKeyPair = await window.crypto.subtle.generateKey(
                 { name: 'ECDH', namedCurve: 'P-256' },
@@ -214,6 +221,7 @@
                     method: 'GET',
                     headers: {
                         'X-Session-ID': this.sessionId,
+                        'X-Read-Token': this.readToken,
                     },
                 });
 

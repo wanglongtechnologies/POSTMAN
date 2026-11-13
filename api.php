@@ -54,6 +54,22 @@ if ($method === 'POST') {
     }
 
     $payload = $rawInput;
+} else {
+    // GET: Validate Read Authorization Token before DB access
+    $readToken = $_SERVER['HTTP_X_READ_TOKEN'] ?? '';
+    if (!is_string($readToken) || preg_match('/^[a-f0-9]{32}$/', $readToken) !== 1) {
+        sendJson(403, ['error' => 'Invalid or missing read authorization token']);
+    }
+
+    $tokenBytes = hex2bin($readToken);
+    if ($tokenBytes === false) {
+        sendJson(403, ['error' => 'Corrupt read authorization token']);
+    }
+
+    $derivedSessionId = substr(hash('sha256', $tokenBytes), 0, 32);
+    if (!hash_equals($derivedSessionId, $sessionId)) {
+        sendJson(403, ['error' => 'Read authorization token does not match mailbox session']);
+    }
 }
 
 /** @var array{pdo: PDO, config: array<string, string>} $db */
