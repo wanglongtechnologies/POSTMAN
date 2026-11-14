@@ -6,7 +6,7 @@ declare(strict_types=1);
  * cron.php - CLI maintenance script for Postman.
  *
  * Usage:
- *   php cron.php          Purge abandoned drops (> 300s).
+ *   php cron.php          Purge abandoned drops (> 300s) and expired rate limits.
  *   php cron.php --init   Apply schema.sql to initialize database tables.
  */
 
@@ -18,6 +18,8 @@ if (PHP_SAPI !== 'cli') {
     echo json_encode(['error' => 'Forbidden: CLI access only']);
     exit;
 }
+
+define('POSTMAN_APP', true);
 
 const DROP_TTL_SECONDS = 300;
 
@@ -52,7 +54,11 @@ try {
     $stmt->execute([':cutoff' => $cutoffTime]);
     $purgedDrops = $stmt->rowCount();
 
-    echo '[' . date('Y-m-d H:i:s') . "] Purged {$purgedDrops} drops.\n";
+    $rlStmt = $pdo->prepare('DELETE FROM `rate_limits` WHERE `reset_at` < :now');
+    $rlStmt->execute([':now' => $now]);
+    $purgedRateLimits = $rlStmt->rowCount();
+
+    echo '[' . date('Y-m-d H:i:s') . "] Purged {$purgedDrops} drops and {$purgedRateLimits} expired rate limits.\n";
     exit(0);
 } catch (PDOException $e) {
     fwrite(STDERR, '[' . date('Y-m-d H:i:s') . '] Cleanup operation failed: ' . $e->getMessage() . "\n");
