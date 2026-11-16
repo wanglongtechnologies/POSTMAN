@@ -8,6 +8,15 @@ declare(strict_types=1);
  * Returns ['pdo' => PDO, 'config' => array<string, string>].
  */
 
+if (!defined('POSTMAN_APP')) {
+    header_remove('X-Powered-By');
+    header('X-Content-Type-Options: nosniff');
+    http_response_code(403);
+    header('Content-Type: application/json');
+    echo json_encode(['error' => 'Forbidden']);
+    exit;
+}
+
 header_remove('X-Powered-By');
 
 /**
@@ -74,7 +83,11 @@ function failDatabaseBootstrap(string $message): never
     exit;
 }
 
-$env = loadEnv(__DIR__ . '/.env');
+// Prefer .env outside the public webroot when available.
+$parentEnv = dirname(__DIR__) . '/.env';
+$localEnv = __DIR__ . '/.env';
+$envPath = is_file($parentEnv) ? $parentEnv : $localEnv;
+$env = loadEnv($envPath);
 
 $dbHost = ($env['DB_ADDR'] ?? '') !== '' ? $env['DB_ADDR'] : '127.0.0.1';
 $dbPort = ($env['DB_PORT'] ?? '') !== '' ? $env['DB_PORT'] : '3306';
