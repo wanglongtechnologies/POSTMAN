@@ -1,0 +1,63 @@
+# Disable directory listings
+Options -Indexes
+
+# Protect hidden dotfiles (.env, .htaccess, .gitignore, etc.)
+<FilesMatch "^\.">
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
+
+# Protect environment, documentation, schema, and script files
+<FilesMatch "\.(env|md|json|sh|py|log|sql)$">
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
+
+# Protect LICENSE and internal PHP scripts from direct web access
+<FilesMatch "^(LICENSE|cron\.php|db\.php)$">
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
+
+# Security Headers
+<IfModule mod_headers.c>
+    # Remove server technology disclosure
+    Header unset X-Powered-By
+
+    # Enforce HTTPS (append "; includeSubDomains; preload" only if all subdomains serve HTTPS)
+    Header always set Strict-Transport-Security "max-age=31536000"
+
+    # Prevent MIME type sniffing
+    Header always set X-Content-Type-Options "nosniff"
+
+    # Clickjacking defense
+    Header always set X-Frame-Options "DENY"
+
+    # Leakage prevention for URLs and referrers
+    Header always set Referrer-Policy "no-referrer"
+
+    # Hardware & browser feature restrictions
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+
+    # Cross-origin isolation
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    Header always set Cross-Origin-Resource-Policy "same-origin"
+
+    # Strict Content Security Policy (no unsafe-inline, Trusted Types enforced)
+    Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script';"
+</IfModule>
