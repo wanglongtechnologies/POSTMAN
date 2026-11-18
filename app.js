@@ -130,11 +130,15 @@
         },
 
         bindStaticEvents() {
+            const revealBtn = document.getElementById('revealQrBtn');
             const checkBtn = document.getElementById('checkMsgBtn');
             const copyBtn = document.getElementById('copyTextBtn');
             const newDropBtn = document.getElementById('newDropBtn');
             const sendBtn = document.getElementById('sendBtn');
 
+            if (revealBtn) {
+                revealBtn.addEventListener('click', () => this.revealQR());
+            }
             if (checkBtn) {
                 checkBtn.addEventListener('click', () => this.fetchAndDecrypt());
             }
@@ -155,7 +159,7 @@
             document.getElementById('senderView').classList.add('hidden');
             document.getElementById('decryptedSection').classList.add('hidden');
             document.getElementById('qrInstruction').classList.remove('hidden');
-            document.getElementById('qrContainer').classList.remove('hidden');
+            document.getElementById('qrStage').classList.remove('hidden');
             document.getElementById('receiverActions').classList.remove('hidden');
             await this.initReceiverKeys();
         },
@@ -190,6 +194,14 @@
             const pairingUrl = `${window.location.origin}${window.location.pathname}#${this.sessionId}:${pubKeyHex}`;
             const qrContainer = document.getElementById('qrContainer');
             qrContainer.replaceChildren(createQrSvgElement(pairingUrl));
+
+            document.getElementById('qrOverlay').classList.remove('hidden');
+            qrContainer.classList.add('blurred');
+        },
+
+        revealQR() {
+            document.getElementById('qrOverlay').classList.add('hidden');
+            document.getElementById('qrContainer').classList.remove('blurred');
         },
 
         async copyDecryptedText() {
@@ -271,7 +283,7 @@
                 document.title = 'Mail Received - Postman';
 
                 document.getElementById('qrInstruction').classList.add('hidden');
-                document.getElementById('qrContainer').classList.add('hidden');
+                document.getElementById('qrStage').classList.add('hidden');
                 document.getElementById('receiverActions').classList.add('hidden');
                 document.getElementById('decryptedSection').classList.remove('hidden');
 

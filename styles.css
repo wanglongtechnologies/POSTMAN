@@ -65,6 +65,23 @@ body {
     gap: 20px;
 }
 
+.qr-stage {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.qr-frame-wrapper {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .qr-frame {
     background: #FFFFFF;
     border: 1px solid var(--border);
@@ -75,6 +92,59 @@ body {
     justify-content: center;
     min-height: 250px;
     min-width: 250px;
+    transition: filter 0.25s ease, opacity 0.25s ease;
+}
+
+.qr-frame.blurred {
+    filter: blur(14px);
+    opacity: 0.3;
+    user-select: none;
+    pointer-events: none;
+}
+
+.qr-overlay {
+    position: absolute;
+    inset: 0;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    background: rgba(255, 255, 255, 0.88);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+    gap: 10px;
+    z-index: 5;
+    transition: opacity 0.2s ease;
+}
+
+.qr-overlay-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    background: var(--box-bg);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-main);
+}
+
+.qr-overlay-title {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: -0.01em;
+}
+
+.qr-overlay-desc {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    max-width: 220px;
+    line-height: 1.4;
 }
 
 .qr-frame svg {
@@ -103,6 +173,14 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+}
+
+.btn-sm {
+    width: auto;
+    min-height: 36px;
+    padding: 8px 18px;
+    font-size: 0.8125rem;
+    border-radius: 8px;
 }
 
 .btn:disabled {
