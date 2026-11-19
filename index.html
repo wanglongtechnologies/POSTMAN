@@ -48,6 +48,10 @@
                     <button type="button" id="checkMsgBtn" class="btn btn-primary">
                         Check for Mail
                     </button>
+
+                    <button type="button" id="howItWorksBtn" class="btn btn-secondary">
+                        How It Works
+                    </button>
                 </div>
 
                 <div id="decryptedSection" class="btn-group hidden">
@@ -87,6 +91,52 @@
             Burn-on-Read Mailbox &bull; End-to-End Encrypted
         </footer>
     </div>
+
+    <dialog id="howItWorksModal" class="modal" closedby="any" aria-labelledby="modalTitle">
+        <div class="modal-card">
+            <h2 id="modalTitle" class="modal-title">How It Works &amp; Security</h2>
+            <div class="modal-body">
+                <div class="step-row">
+                    <span class="step-num">1</span>
+                    <div>
+                        <div class="step-title">Public Key in QR code (ECDH P-256 + HKDF)</div>
+                        <div class="step-desc">The QR code contains only an asymmetric Public Key. Anyone photographing the QR code has ZERO ability to decrypt your message—the non-extractable private key stays strictly inside this screen's memory.</div>
+                    </div>
+                </div>
+                <div class="step-row">
+                    <span class="step-num">2</span>
+                    <div>
+                        <div class="step-title">Tap-to-Reveal 30s Countdown</div>
+                        <div class="step-desc">The QR code is shielded by default. When clicked, it activates for 30 seconds only, preventing ambient CCTV cameras from capturing idle screens.</div>
+                    </div>
+                </div>
+                <div class="step-row">
+                    <span class="step-num">3</span>
+                    <div>
+                        <div class="step-title">Stateless Anti-Burn Authorization</div>
+                        <div class="step-desc">The mailbox read token is never placed in the QR code. Even an attacker with the mailbox ID cannot trigger a rogue fetch to delete your mail.</div>
+                    </div>
+                </div>
+                <div class="step-row">
+                    <span class="step-num">4</span>
+                    <div>
+                        <div class="step-title">Burned once read</div>
+                        <div class="step-desc">When Check for Mail is clicked, the encrypted copy is immediately burned from the server, and decrypted locally on this monitor.</div>
+                    </div>
+                </div>
+                <div class="step-row">
+                    <span class="step-num">5</span>
+                    <div>
+                        <div class="step-title">Zero tracking</div>
+                        <div class="step-desc">No accounts, no phone numbers, no cookies, and no stored history.</div>
+                    </div>
+                </div>
+            </div>
+            <form method="dialog">
+                <button type="submit" id="closeModalBtn" class="btn btn-primary">Close</button>
+            </form>
+        </div>
+    </dialog>
 
 </body>
 </html>

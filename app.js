@@ -110,6 +110,7 @@
         copyResetTimer: null,
 
         async init() {
+            this.initModal();
             this.bindStaticEvents();
 
             if (!window.isSecureContext || !window.crypto || !window.crypto.subtle) {
@@ -128,6 +129,34 @@
             } else {
                 this.mode = 'receiver';
                 await this.initReceiver();
+            }
+        },
+
+        initModal() {
+            const modal = document.getElementById('howItWorksModal');
+            const openBtn = document.getElementById('howItWorksBtn');
+
+            if (openBtn && modal) {
+                openBtn.addEventListener('click', () => modal.showModal());
+            }
+
+            // Fallback light-dismiss for browsers without <dialog closedby="any"> (e.g. Safari)
+            if (modal && !('closedBy' in HTMLDialogElement.prototype)) {
+                modal.addEventListener('click', (event) => {
+                    if (event.target !== modal) {
+                        return;
+                    }
+                    const rect = modal.getBoundingClientRect();
+                    const insideContent =
+                        rect.top <= event.clientY &&
+                        event.clientY <= rect.top + rect.height &&
+                        rect.left <= event.clientX &&
+                        event.clientX <= rect.left + rect.width;
+
+                    if (!insideContent) {
+                        modal.close();
+                    }
+                });
             }
         },
 
