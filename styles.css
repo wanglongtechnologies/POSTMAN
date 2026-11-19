@@ -154,6 +154,49 @@ body {
     height: auto;
 }
 
+.qr-timer-box {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.qr-timer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.qr-timer-progress {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border: none;
+    border-radius: 9999px;
+    background: #E4E4E7;
+    overflow: hidden;
+}
+
+.qr-timer-progress::-webkit-progress-bar {
+    background: #E4E4E7;
+    border-radius: 9999px;
+}
+
+.qr-timer-progress::-webkit-progress-value {
+    background: #18181B;
+    border-radius: 9999px;
+    transition: width 1s linear;
+}
+
+.qr-timer-progress::-moz-progress-bar {
+    background: #18181B;
+    border-radius: 9999px;
+}
+
 .btn-group {
     width: 100%;
     display: flex;

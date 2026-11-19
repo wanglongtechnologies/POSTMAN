@@ -3,6 +3,7 @@
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const QR_QUIET_ZONE = 4;
+    const QR_REVEAL_SECONDS = 30;
     const MAX_PLAINTEXT_BYTES = 250000;
     const MIN_ENVELOPE_BYTES = 93;
     const HKDF_INFO_PREFIX = 'postman-e2ee-v1:';
@@ -105,6 +106,7 @@
         readToken: null,
         receiverKeyPair: null,
         senderTargetPubKey: null,
+        timerInterval: null,
         copyResetTimer: null,
 
         async init() {
@@ -137,7 +139,7 @@
             const sendBtn = document.getElementById('sendBtn');
 
             if (revealBtn) {
-                revealBtn.addEventListener('click', () => this.revealQR());
+                revealBtn.addEventListener('click', () => this.startRevealTimer());
             }
             if (checkBtn) {
                 checkBtn.addEventListener('click', () => this.fetchAndDecrypt());
@@ -173,6 +175,8 @@
         },
 
         async initReceiverKeys() {
+            this.clearRevealTimer();
+
             // 1. Generate 16-byte read authorization token (never placed in QR code)
             const readTokenBytes = new Uint8Array(16);
             window.crypto.getRandomValues(readTokenBytes);
@@ -197,11 +201,56 @@
 
             document.getElementById('qrOverlay').classList.remove('hidden');
             qrContainer.classList.add('blurred');
+            document.getElementById('qrTimerBox').classList.add('hidden');
         },
 
-        revealQR() {
-            document.getElementById('qrOverlay').classList.add('hidden');
-            document.getElementById('qrContainer').classList.remove('blurred');
+        startRevealTimer() {
+            this.clearRevealTimer();
+
+            const overlay = document.getElementById('qrOverlay');
+            const container = document.getElementById('qrContainer');
+            const timerBox = document.getElementById('qrTimerBox');
+            const timerSeconds = document.getElementById('qrTimerSeconds');
+            const timerProgress = document.getElementById('qrTimerProgress');
+
+            overlay.classList.add('hidden');
+            container.classList.remove('blurred');
+            timerBox.classList.remove('hidden');
+
+            let remaining = QR_REVEAL_SECONDS;
+            timerSeconds.textContent = `${remaining}s`;
+            timerProgress.max = QR_REVEAL_SECONDS;
+            timerProgress.value = remaining;
+
+            this.timerInterval = setInterval(() => {
+                remaining--;
+                timerSeconds.textContent = `${remaining}s`;
+                timerProgress.value = Math.max(remaining, 0);
+
+                if (remaining <= 0) {
+                    this.hideQRAndRegenerate();
+                }
+            }, 1000);
+        },
+
+        async hideQRAndRegenerate() {
+            this.clearRevealTimer();
+            const overlay = document.getElementById('qrOverlay');
+            const container = document.getElementById('qrContainer');
+            const timerBox = document.getElementById('qrTimerBox');
+
+            overlay.classList.remove('hidden');
+            container.classList.add('blurred');
+            timerBox.classList.add('hidden');
+
+            await this.initReceiverKeys();
+        },
+
+        clearRevealTimer() {
+            if (this.timerInterval) {
+                clearInterval(this.timerInterval);
+                this.timerInterval = null;
+            }
         },
 
         async copyDecryptedText() {
@@ -280,6 +329,8 @@
                 );
 
                 const plaintext = textDecoder.decode(decryptedBuffer);
+
+                this.clearRevealTimer();
                 document.title = 'Mail Received - Postman';
 
                 document.getElementById('qrInstruction').classList.add('hidden');
