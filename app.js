@@ -114,7 +114,7 @@
             this.bindStaticEvents();
 
             if (!window.isSecureContext || !window.crypto || !window.crypto.subtle) {
-                alert('Postman requires a secure HTTPS context (Web Crypto API is unavailable).');
+                this.showStatus('Postman requires a secure HTTPS context (Web Crypto API is unavailable).', 'error');
                 return;
             }
 
@@ -157,6 +157,38 @@
                         modal.close();
                     }
                 });
+            }
+        },
+
+        showStatus(message, type = 'info') {
+            const el = document.getElementById('statusAlert');
+            if (!el) {
+                return;
+            }
+            el.textContent = message;
+            el.classList.remove('hidden', 'status-alert--error');
+            if (type === 'error') {
+                el.classList.add('status-alert--error');
+            }
+        },
+
+        clearStatus() {
+            const el = document.getElementById('statusAlert');
+            if (!el) {
+                return;
+            }
+            el.textContent = '';
+            el.classList.add('hidden');
+            el.classList.remove('status-alert--error');
+        },
+
+        announce(msg) {
+            const el = document.getElementById('liveAnnouncer');
+            if (el) {
+                el.textContent = '';
+                setTimeout(() => {
+                    el.textContent = msg;
+                }, 50);
             }
         },
 
@@ -297,7 +329,7 @@
                     this.copyResetTimer = null;
                 }, 2000);
             } catch {
-                alert('Unable to access clipboard. Please copy the text manually.');
+                this.showStatus('Unable to access clipboard. Please copy the text manually.', 'error');
             }
         },
 
@@ -316,7 +348,8 @@
                 });
 
                 if (response.status === 404) {
-                    alert('No mail waiting yet.');
+                    this.showStatus('No mail waiting yet.', 'info');
+                    this.announce('No mail waiting yet.');
                     return;
                 }
 
@@ -369,7 +402,7 @@
 
                 document.getElementById('decryptedContent').textContent = plaintext;
             } catch (err) {
-                alert(`Error: ${err.message}`);
+                this.showStatus(`Error: ${err.message}`, 'error');
             } finally {
                 checkBtn.disabled = false;
                 checkBtn.textContent = 'Check for Mail';
@@ -396,7 +429,7 @@
             } catch {
                 sendBtn.disabled = true;
                 textarea.disabled = true;
-                alert('Invalid or corrupted pairing QR code. Please scan again.');
+                this.showStatus('Invalid or corrupted pairing QR code. Please scan again.', 'error');
             }
         },
 
@@ -405,7 +438,7 @@
             const sendBtn = document.getElementById('sendBtn');
 
             if (!this.senderTargetPubKey) {
-                alert('Recipient public key is missing. Please re-scan the QR code.');
+                this.showStatus('Recipient public key is missing. Please re-scan the QR code.', 'error');
                 return;
             }
 
@@ -417,7 +450,7 @@
 
             const encodedText = textEncoder.encode(text);
             if (encodedText.length > MAX_PLAINTEXT_BYTES) {
-                alert('Text exceeds the 250 KB limit.');
+                this.showStatus('Text exceeds the 250 KB limit.', 'error');
                 return;
             }
 
@@ -483,7 +516,7 @@
                 document.getElementById('senderActions').classList.add('hidden');
                 document.getElementById('senderSuccess').classList.remove('hidden');
             } catch (err) {
-                alert(`Failed to send: ${err.message}`);
+                this.showStatus(`Failed to send: ${err.message}`, 'error');
                 sendBtn.disabled = false;
                 textarea.disabled = false;
                 sendBtn.textContent = 'Send Mail';

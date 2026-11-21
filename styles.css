@@ -8,6 +8,12 @@
     --btn-bg: #18181B;
     --btn-hover: #27272A;
     --btn-text: #FFFFFF;
+    --alert-error-bg: #FEF2F2;
+    --alert-error-border: #FECACA;
+    --alert-error-text: #991B1B;
+    --alert-info-bg: #F4F4F5;
+    --alert-info-border: #E4E4E7;
+    --alert-info-text: #18181B;
     --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
@@ -31,6 +37,23 @@ body {
     line-height: 1.5;
 }
 
+:focus-visible {
+    outline: 2px solid #18181B;
+    outline-offset: 2px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+}
+
 .container {
     width: 100%;
     max-width: 440px;
@@ -50,6 +73,25 @@ body {
     letter-spacing: -0.03em;
     color: var(--text-main);
     text-align: center;
+}
+
+.status-alert {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--alert-info-border);
+    background: var(--alert-info-bg);
+    color: var(--alert-info-text);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.45;
+    text-align: center;
+}
+
+.status-alert--error {
+    background: var(--alert-error-bg);
+    border-color: var(--alert-error-border);
+    color: var(--alert-error-text);
 }
 
 .card {
