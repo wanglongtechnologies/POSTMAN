@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script';">
     <title>Postman</title>
+    <meta name="description" content="Burn-on-Read Mailbox • No Tracking • No Logs • Zero Cookies • End-to-End Encrypted">
     <link rel="stylesheet" href="styles.css">
     <script src="qrcode.min.js" defer></script>
     <script src="app.js" defer></script>
@@ -12,6 +13,11 @@
 <body>
 
     <div class="container">
+        <!-- WANGLONG Solution Disclaimer -->
+        <div class="solution-badge">
+            A solution by <a href="https://wanglong.my" target="_blank" rel="noopener noreferrer">WANGLONG</a>
+        </div>
+
         <h1 class="brand-title">Postman</h1>
 
         <!-- Screen reader live announcer -->
@@ -22,82 +28,93 @@
 
         <main class="main-stage">
             <!-- RECEIVER VIEW -->
-            <section id="receiverView" class="card">
+            <section id="receiverView" class="card" aria-label="Mailbox receiver">
                 <div class="qr-instruction" id="qrInstruction">Use camera to scan QR</div>
 
+                <!-- QR Stage with Tap-to-Reveal Overlay & Countdown Timer -->
                 <div class="qr-stage" id="qrStage">
                     <div class="qr-frame-wrapper">
-                        <div id="qrContainer" class="qr-frame blurred"></div>
+                        <div id="qrContainer" class="qr-frame blurred" role="img" aria-label="QR Code to pair phone with this mailbox">
+                            <!-- SVG built via DOM APIs in app.js -->
+                        </div>
 
+                        <!-- Shield Privacy Overlay -->
                         <div id="qrOverlay" class="qr-overlay">
                             <div class="qr-overlay-icon" aria-hidden="true">
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                             </div>
                             <div class="qr-overlay-title">Tap to Reveal QR</div>
                             <div class="qr-overlay-desc">Shielded against cameras and shoulder surfing</div>
-                            <button type="button" id="revealQrBtn" class="btn btn-primary btn-sm">
+                            <button type="button" id="revealQrBtn" class="btn btn-primary btn-sm" aria-label="Reveal QR Code">
                                 Show QR Code
                             </button>
                         </div>
                     </div>
 
+                    <!-- 30-Second Countdown Timer -->
                     <div id="qrTimerBox" class="qr-timer-box hidden">
                         <div class="qr-timer-header">
                             <span>Active &bull; Auto-hiding in</span>
                             <span id="qrTimerSeconds">30s</span>
                         </div>
-                        <progress id="qrTimerProgress" class="qr-timer-progress" max="30" value="30"></progress>
+                        <progress id="qrTimerProgress" class="qr-timer-progress" max="30" value="30" aria-label="QR code remaining visibility time"></progress>
                     </div>
                 </div>
 
+                <!-- Action Buttons -->
                 <div class="btn-group" id="receiverActions">
-                    <button type="button" id="checkMsgBtn" class="btn btn-primary">
+                    <button type="button" id="checkMsgBtn" class="btn btn-primary" aria-label="Check for incoming mail">
                         Check for Mail
                     </button>
 
-                    <button type="button" id="howItWorksBtn" class="btn btn-secondary">
+                    <button type="button" id="howItWorksBtn" class="btn btn-secondary" aria-label="Learn how Postman works and stays secure">
                         How It Works
                     </button>
                 </div>
 
+                <!-- Decrypted Mail Section -->
                 <div id="decryptedSection" class="btn-group hidden">
-                    <div class="output-box" id="decryptedContent" tabindex="0"></div>
+                    <div class="output-box" id="decryptedContent" role="region" aria-label="Decrypted Mail Content" tabindex="0"></div>
 
-                    <button type="button" id="copyTextBtn" class="btn btn-primary">
+                    <button type="button" id="copyTextBtn" class="btn btn-primary" aria-label="Copy decrypted mail to clipboard">
                         Copy to Clipboard
                     </button>
 
-                    <button type="button" id="newDropBtn" class="btn btn-secondary">
+                    <button type="button" id="newDropBtn" class="btn btn-secondary" aria-label="Generate new mailbox QR code">
                         New Mail
                     </button>
                 </div>
             </section>
 
             <!-- SENDER VIEW -->
-            <section id="senderView" class="card hidden">
+            <section id="senderView" class="card hidden" aria-label="Mailbox sender">
+                <label for="senderInput" class="sr-only">Document link or text</label>
                 <textarea
                     id="senderInput"
                     class="text-input"
                     maxlength="100000"
-                    placeholder="Paste your document link or text here..."></textarea>
+                    placeholder="Paste your document link or text here..."
+                    aria-label="Document link or text"></textarea>
 
                 <div class="btn-group" id="senderActions">
-                    <button type="button" id="sendBtn" class="btn btn-primary">
+                    <button type="button" id="sendBtn" class="btn btn-primary" aria-label="Encrypt and send mail">
                         Send Mail
                     </button>
                 </div>
 
-                <div id="senderSuccess" class="confirmation-text hidden">
+                <div id="senderSuccess" class="confirmation-text hidden" role="status" aria-live="polite">
                     Mail sent.
                 </div>
             </section>
         </main>
 
+        <!-- Minimal Plain-Language Footer Notice -->
         <footer class="footer">
-            Burn-on-Read Mailbox &bull; End-to-End Encrypted
+            Burn-on-Read Mailbox &bull; No Tracking &bull; No Logs &bull; Zero Cookies &bull; End-to-End Encrypted
         </footer>
     </div>
 
+    <!-- How It Works & Security Modal -->
     <dialog id="howItWorksModal" class="modal" closedby="any" aria-labelledby="modalTitle">
         <div class="modal-card">
             <h2 id="modalTitle" class="modal-title">How It Works &amp; Security</h2>
@@ -139,7 +156,7 @@
                 </div>
             </div>
             <form method="dialog">
-                <button type="submit" id="closeModalBtn" class="btn btn-primary">Close</button>
+                <button type="submit" id="closeModalBtn" class="btn btn-primary" aria-label="Close dialog">Close</button>
             </form>
         </div>
     </dialog>
