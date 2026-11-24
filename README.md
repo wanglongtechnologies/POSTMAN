@@ -37,6 +37,47 @@ Postman lets a receiver screen (such as a shared kiosk, print station, or workst
 - **Transport & Hosting:** Postman relies on **HTTPS** (required by the Web Crypto API) to prevent active MITM replacement of `index.html` or `app.js`. Always deploy behind TLS.
 - **IP Rate Limiting:** Client IPs are HMAC-SHA-256 hashed (`RATE_LIMIT_SECRET`) before temporary storage in `rate_limits` and purged automatically.
 
+## Self-Hosting Setup
+
+### Requirements
+- PHP **8.1+** with `pdo_mysql`
+- MySQL **8.0+** or MariaDB **10.5+**
+- Apache with `mod_headers` (or equivalent reverse proxy / Nginx config replicating `.htaccess` rules)
+- HTTPS (required for `window.crypto.subtle`)
+
+### Installation
+
+1. **Clone or copy** the repository files (`index.html`, `styles.css`, `app.js`, `qrcode.min.js`, `api.php`, `db.php`, `cron.php`, `.htaccess`) to your web root.
+2. **Create `.env`** from `.env.example` — ideally **one directory above** your public web root (both `dirname(__DIR__) . '/.env'` and `__DIR__ . '/.env'` are supported, and `.htaccess` blocks `.env` if placed in web root):
+   ```bash
+   cp .env.example ../.env
+   ```
+   Set `DB_ADDR`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, and generate a random `RATE_LIMIT_SECRET`:
+   ```bash
+   openssl rand -hex 32
+   ```
+   Only set `TRUST_CLOUDFLARE_PROXY=true` if your origin server is firewalled to accept traffic exclusively from Cloudflare.
+3. **Initialize the database schema** using `schema.sql` (recommended, with a privileged DB user, then grant only `SELECT, INSERT, UPDATE, DELETE` to the app user) or run:
+   ```bash
+   php cron.php --init
+   ```
+4. **Configure the cleanup cron job** (runs every 5 minutes to purge abandoned drops older than 300s and expired rate-limit entries):
+   ```cron
+   */5 * * * * /usr/bin/php /path/to/public/cron.php >/dev/null 2>&1
+   ```
+
+## Security Headers
+
+`.htaccess` enforces:
+- `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script';`
+- `Cross-Origin-Opener-Policy: same-origin`
+- `Cross-Origin-Resource-Policy: same-origin`
+- `X-Frame-Options: DENY`
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: no-referrer`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`
+- `Strict-Transport-Security: max-age=31536000` (append `; includeSubDomains; preload` if all subdomains support HTTPS)
+
 ## License
 
 [MIT License](LICENSE) — Third-party notices in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
