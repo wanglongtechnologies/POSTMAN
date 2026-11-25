@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Local deployment script (contains host-specific paths)
+deploy.sh
+
 # OS & editor files
 .DS_Store
 Thumbs.db
